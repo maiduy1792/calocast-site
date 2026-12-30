@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CaloCast</title>
+<meta name="description" content="CaloCast cộng calories bạn đốt trong ngày từ Apple Health và dự báo tổng lúc cuối ngày. / CaloCast adds up the calories you burn from Apple Health and forecasts your total for the day.">
+<link rel="icon" href="images/icon.png">
+<style>
+  /* Màu dùng chung với privacy.html */
+  :root { color-scheme: light dark; --page: #EEF3FA; --card: #FFFFFF; --text: #14223A; --muted: #5B6B82; --link: #1F62CC; --line: #D8E1EE; --navy: #0F2A52; }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #0B1424; --card: #121D30; --text: #EDF2FA; --muted: #93A4BD; --link: #7FB2FF; --line: #26354F; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--page); color: var(--text); font: 17px/1.6 -apple-system, system-ui, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding-inline: 20px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(2.1rem, 5.4vw, 3.5rem); line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+  h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+  h3 { font-size: 1.1rem; line-height: 1.35; margin-bottom: 4px; }
+  a { color: var(--link); }
+  :focus-visible { outline: 3px solid #4C97FF; outline-offset: 3px; border-radius: 6px; }
+
+  /* Có JavaScript thì chỉ hiện một thứ tiếng; không có thì hiện cả hai */
+  .js [data-lang] { display: none; }
+  .js:lang(vi) [data-lang=vi], .js:lang(en) [data-lang=en] { display: block; }
+
+  header { background: var(--navy); color: #FFFFFF; }
+  .bar { display: flex; align-items: center; gap: 10px; padding-top: 20px; font-weight: 600; }
+  .bar img { width: 36px; height: 36px; border-radius: 9px; }
+  .langs { margin-left: auto; display: flex; gap: 4px; }
+  .langs a { color: #C4D4EE; text-decoration: none; padding: 8px 12px; border-radius: 10px; font-weight: 500; }
+  html:lang(vi) .langs [lang=vi], html:lang(en) .langs [lang=en] { background: #21406F; color: #FFFFFF; }
+  .hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; align-items: center; }
+  .hero .copy { padding: 64px 0; }
+  .hero p { color: #C4D4EE; font-size: 1.15rem; margin-top: 20px; max-width: 32em; }
+  .hero .soon { display: inline-block; margin-top: 28px; padding: 10px 18px; border-radius: 14px; background: #21406F; color: #FFFFFF; font-size: 1rem; font-weight: 600; }
+  .phone { height: 540px; overflow: hidden; padding-top: 36px; }
+  .phone img { display: block; height: auto; width: min(320px, 100%); margin: 0 auto; border: 9px solid #050D1C; border-radius: 52px; box-shadow: 0 0 0 1.5px #3A5687; }
+
+  section { padding-block: 72px; }
+  .list { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 56px; margin-top: 32px; }
+  .list p, .watch p, .lead { color: var(--muted); }
+  .lead { margin-top: 12px; max-width: 38em; }
+  .band { background: var(--card); }
+  .watch { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  .watch p { margin-top: 14px; }
+  .watch img { display: block; height: auto; width: 250px; margin: 0 auto; border: 13px solid #050709; border-radius: 62px; box-shadow: 0 0 0 1.5px #55606F; }
+
+  .faq { margin-top: 28px; background: var(--card); border-radius: 24px; padding: 4px 24px; }
+  details { border-bottom: 1px solid var(--line); }
+  details:last-child { border: 0; }
+  summary { padding: 18px 0; font-weight: 600; cursor: pointer; }
+  details p { padding: 0 0 20px; max-width: 42em; }
+  .mail { margin-top: 28px; }
+  footer { border-top: 1px solid var(--line); padding-block: 28px 48px; color: var(--muted); font-size: 0.95rem; }
+  footer p + p { margin-top: 8px; }
+
+  @media (max-width: 760px) {
+    .hero, .list, .watch { grid-template-columns: 1fr; }
+    .hero { gap: 0; }
+    .hero .copy { padding: 40px 0 12px; }
+    .phone { height: 460px; }
+    .phone img { width: 270px; }
+    section { padding-block: 52px; }
+    .list { gap: 26px; }
+  }
+</style>
+<script>
+  // Chọn tiếng theo địa chỉ (?lang=en), không có thì theo trình duyệt
+  const picked = new URLSearchParams(location.search).get("lang");
+  const guess = (navigator.language || "").toLowerCase().startsWith("vi") ? "vi" : "en";
+  document.documentElement.lang = ["vi", "en"].includes(picked) ? picked : guess;
+  document.documentElement.classList.add("js");
+</script>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <img src="images/icon.png" alt="">CaloCast
+    <nav class="langs" aria-label="Ngôn ngữ / Language">
+      <a href="?lang=vi" lang="vi">Tiếng Việt</a><a href="?lang=en" lang="en">English</a>
+    </nav>
+  </div>
+
+  <div class="wrap" data-lang="vi" lang="vi"><div class="hero">
+    <div class="copy">
+      <h1>Biết hôm nay bạn sẽ đốt bao nhiêu calories</h1>
+      <p>CaloCast cộng calories nghỉ ngơi và hoạt động từ Apple Health, rồi dự báo tổng lúc cuối ngày. Bạn biết mình sẽ đạt mục tiêu hay cần đi bộ thêm một chút.</p>
+      <span class="soon">Sắp có trên App Store</span>
+    </div>
+    <div class="phone"><img src="images/today-vi.png" width="644" height="1400" alt="Màn hình Hôm nay: dự kiến 2.234 kcal, đã đốt 1.977, mục tiêu 2.300"></div>
+  </div></div>
+
+  <div class="wrap" data-lang="en" lang="en"><div class="hero">
+    <div class="copy">
+      <h1>Know how many calories you’ll burn today</h1>
+      <p>CaloCast adds up resting and active calories from Apple Health, then forecasts your total for the end of the day. You’ll know if you’re on track or need a short walk.</p>
+      <span class="soon">Coming soon to the App Store</span>
+    </div>
+    <div class="phone"><img src="images/today-en.png" width="644" height="1400" alt="Today screen: 2,234 kcal projected, 1,977 burned, goal 2,300"></div>
+  </div></div>
+</header>
+
+<main>
+
+<div data-lang="vi" lang="vi">
+  <section class="wrap">
+    <h2>Con số đi kèm lời giải thích</h2>
+    <div class="list">
+      <div><h3>Dự báo theo thói quen của bạn</h3><p>Phần còn lại của ngày được tính từ sáu tuần gần nhất, ưu tiên những ngày cùng thứ.</p></div>
+      <div><h3>Gợi ý làm được ngay</h3><p>Còn thiếu bao nhiêu, app đổi ra số phút đi bộ nhanh.</p></div>
+      <div><h3>Xu hướng theo tuần, tháng, năm</h3><p>Chạm vào từng thẻ để xem biểu đồ, ngày nổi bật và chuỗi ngày đạt mục tiêu.</p></div>
+      <div><h3>BMR và TDEE có cách tính</h3><p>Lấy cân nặng, chiều cao từ Apple Health, hoặc bạn tự nhập. Hiển thị bằng kcal hay kJ đều được.</p></div>
+    </div>
+  </section>
+  <div class="band"><section class="wrap watch">
+    <div>
+      <h2>Có cả trên cổ tay và màn hình chính</h2>
+      <p>App Apple Watch hiện dự báo, số đã đốt và mục tiêu. Bạn có thể gắn CaloCast lên mặt đồng hồ, hoặc thêm widget vào màn hình chính iPhone.</p>
+    </div>
+    <img src="images/watch-vi.png" width="374" height="446" alt="CaloCast trên Apple Watch với vòng dự báo calories">
+  </section></div>
+  <section class="wrap">
+    <h2>Dữ liệu sức khoẻ là của bạn</h2>
+    <p class="lead">Dùng được mà không cần tài khoản, khi đó dữ liệu ở lại trên điện thoại. Nếu bạn đăng nhập, app hỏi riêng trước khi lưu lịch sử calories và số bước. Dữ liệu không bị bán và không dùng cho quảng cáo. <a href="privacy.html#vi">Đọc chính sách quyền riêng tư</a></p>
+  </section>
+  <section class="wrap" id="ho-tro" style="padding-top:0">
+    <h2>Hỗ trợ</h2>
+    <div class="faq">
+      <details><summary>App không hiện calories</summary><p>Mở app Sức khoẻ, chạm ảnh đại diện, chọn Ứng dụng rồi bật quyền cho CaloCast. Sau đó mở lại CaloCast.</p></details>
+      <details><summary>Vì sao số lớn hơn vòng Di chuyển của Apple?</summary><p>Vòng Di chuyển chỉ tính calories hoạt động. CaloCast cộng thêm calories nghỉ ngơi, là phần cơ thể đốt để duy trì sự sống.</p></details>
+      <details><summary>Có cần Apple Watch không?</summary><p>Không bắt buộc. Có Apple Watch thì Apple Health thường có nhiều số liệu hoạt động hơn. Giờ nào thiếu calories nghỉ ngơi, app sẽ ước tính và báo cho bạn.</p></details>
+      <details><summary>App trên đồng hồ chưa có mục tiêu</summary><p>Mở CaloCast trên iPhone một lần, để đồng hồ ở gần. Nếu chưa thấy CaloCast khi chọn ô cho mặt đồng hồ, hãy khởi động lại đồng hồ.</p></details>
+      <details><summary>Đổi điện thoại thì giữ dữ liệu thế nào?</summary><p>Trên máy cũ, đăng nhập trong Hồ sơ và bật “Lưu lịch sử vào tài khoản”. Trên máy mới, đăng nhập cùng tài khoản đó.</p></details>
+      <details><summary>Xoá tài khoản</summary><p>Trong CaloCast, mở Hồ sơ và chọn “Xoá tài khoản”. Tài khoản và mọi thứ lưu trong đó sẽ bị xoá, không khôi phục được. Dữ liệu trên máy vẫn còn.</p></details>
+    </div>
+    <p class="mail">Cần giúp thêm? Gửi email tới <a href="mailto:maiduy1792@gmail.com">maiduy1792@gmail.com</a>, kèm đời máy và phiên bản iOS.</p>
+  </section>
+  <footer class="wrap">
+    <p>Số calories là ước tính, không thay cho lời khuyên của bác sĩ. Hình trên trang dùng số liệu mẫu.</p>
+    <p><a href="privacy.html#vi">Chính sách quyền riêng tư</a></p>
+  </footer>
+</div>
+
+<div data-lang="en" lang="en">
+  <section class="wrap">
+    <h2>Numbers that explain themselves</h2>
+    <div class="list">
+      <div><h3>A forecast based on your habits</h3><p>The rest of your day is worked out from the last six weeks, with more weight on the same weekday.</p></div>
+      <div><h3>Tips you can act on now</h3><p>If you’re short of your goal, the app turns the gap into minutes of brisk walking.</p></div>
+      <div><h3>Trends by week, month and year</h3><p>Tap any card for charts, standout days and your goal streak.</p></div>
+      <div><h3>BMR and TDEE, with the working shown</h3><p>Weight and height come from Apple Health, or you can type them in. See everything in kcal or kJ.</p></div>
+    </div>
+  </section>
+  <div class="band"><section class="wrap watch">
+    <div>
+      <h2>On your wrist and your Home Screen</h2>
+      <p>The Apple Watch app shows your forecast, calories burned and goal. You can add CaloCast to your watch face, or put a widget on your iPhone Home Screen.</p>
+    </div>
+    <img src="images/watch-en.png" width="374" height="446" alt="CaloCast on Apple Watch showing the calorie forecast ring">
+  </section></div>
+  <section class="wrap">
+    <h2>Your health data is yours</h2>
+    <p class="lead">You can use CaloCast without an account, and your data then stays on your phone. If you sign in, the app asks separately before saving your calorie and step history. Your data is never sold or used for ads. <a href="privacy.html#en">Read the privacy policy</a></p>
+  </section>
+  <section class="wrap" id="support" style="padding-top:0">
+    <h2>Support</h2>
+    <div class="faq">
+      <details><summary>The app shows no calories</summary><p>Open the Health app, tap your profile picture, choose Apps, then turn on access for CaloCast. Then open CaloCast again.</p></details>
+      <details><summary>Why is the number higher than Apple’s Move ring?</summary><p>The Move ring only counts active calories. CaloCast also adds resting calories, which your body burns just to stay alive.</p></details>
+      <details><summary>Do I need an Apple Watch?</summary><p>No. With an Apple Watch, Apple Health usually has more activity data. If resting calories are missing for some hours, the app estimates them and tells you.</p></details>
+      <details><summary>The watch app has no goal yet</summary><p>Open CaloCast once on your iPhone with your watch nearby. If CaloCast isn’t listed when you edit your watch face, restart the watch.</p></details>
+      <details><summary>How do I keep my data when I change phones?</summary><p>On your old phone, sign in from Profile and turn on “Save history to account”. On the new phone, sign in with the same account.</p></details>
+      <details><summary>Delete my account</summary><p>In CaloCast, open Profile and choose “Delete account”. This removes your account and everything saved to it, and can’t be undone. Data on your phone stays.</p></details>
+    </div>
+    <p class="mail">Need more help? Email <a href="mailto:maiduy1792@gmail.com">maiduy1792@gmail.com</a> with your iPhone model and iOS version.</p>
+  </section>
+  <footer class="wrap">
+    <p>Calorie numbers are estimates and don’t replace medical advice. Pictures on this page use sample data.</p>
+    <p><a href="privacy.html#en">Privacy policy</a></p>
+  </footer>
+</div>
+
+</main>
+</body>
+</html>
